@@ -1,0 +1,12 @@
+/calendar-lab-release/
+/calendar-research/wx-search-input*.txt
+/calendar-research/wx-search-result*.txt
+/calendar-research/wx-search-result*.txt.*
+!/calendar-research/wx-search-result*.txt.summary
+/*.tar.gz
+!/calendar-lab-deploy.tar.gz
+!/calendar-lab-enumeration.tar.gz
+node_modules/
+.env
+.env.*
+!.env.example

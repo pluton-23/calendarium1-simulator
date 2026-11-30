@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Calendarium — календарь-головоломка</title>
+  <link rel="stylesheet" href="pluton.css">
+  <script type="module" src="pluton.js"></script>
+</head>
+<body>
+  <header><span class="brand">Calendarium</span><span class="app-subtitle">Календарь-головоломка</span><label class="language-control"><span class="language-label">Язык</span><select id="language"></select></label><button id="themeToggle" type="button" aria-pressed="false"><span aria-hidden="true">☀</span></button></header>
+  <nav id="panelPicker" class="panel-picker" aria-label="Панели"></nav>
+  <main class="dashboard">
+    <section class="board-panel" data-panel="board" data-active aria-label="Игровое поле">
+      <h1 id="dateTitle"></h1>
+      <div class="model-view" id="modelView">
+        <div class="model" id="model">
+          <div id="board" class="board"></div>
+          <div id="solidPieces" class="solid-pieces" aria-hidden="true"></div>
+        </div>
+      </div>
+      <p class="legend"><span></span><span class="legend-text">Эти три клетки должны остаться открытыми</span></p>
+      <p id="status" role="status"></p>
+      <div class="row compact-play">
+        <button id="boardRotateLeft" type="button"></button>
+        <button id="boardRotate" type="button"></button>
+        <button id="boardFlip" type="button"></button>
+        <button id="boardCancel" type="button"></button>
+      </div>
+    </section>
+    <aside data-panel="controls">
+      <h2 id="difficultyHeading">Выберите уровень сложности</h2>
+      <div class="row difficulty-options" role="group" aria-labelledby="difficultyHeading">
+        <button id="hardMode" type="button" aria-pressed="true">Сложный</button>
+        <button id="easyMode" type="button" aria-pressed="false">Простой</button>
+      </div>
+      <h2 id="dateHeading">Выберите дату</h2>
+      <div class="date-controls">
+        <label><span id="monthLabel">Месяц</span><select id="month"></select></label>
+        <label><span id="dayLabel">Число</span><select id="day"></select></label>
+        <label><span id="weekdayLabel">День недели</span><select id="weekday"></select></label>
+        <button id="openDate" class="calendar-button" type="button" aria-haspopup="dialog"><span aria-hidden="true">📅</span></button>
+      </div>
+      <div class="favorite-controls">
+        <select id="favoriteDates"></select>
+        <button id="favoriteToggle" type="button" aria-pressed="false">☆</button>
+      </div>
+      <button id="solve" class="primary">Найти все решения</button>
+      <button id="stop" hidden>Остановить поиск</button>
+      <button id="animationToggle" type="button" aria-pressed="true">Анимация решения</button>
+      <div id="solutionNav" hidden>
+        <p id="count" aria-live="polite"></p>
+        <div class="row"><button id="previous">Предыдущее</button><button id="next">Следующее</button></div>
+      </div>
+      <div class="manual">
+        <h2 id="manualHeading">Ручная укладка</h2>
+        <div id="pieces" class="pieces"></div>
+        <div class="row"><button id="rotateLeft" aria-keyshortcuts="Q">Повернуть влево · Q</button><button id="rotate" aria-keyshortcuts="R">Повернуть вправо · R</button><button id="flip" aria-keyshortcuts="F">Перевернуть · F</button></div>
+        <div class="row"><button id="cancelSelection" class="clear" aria-keyshortcuts="Escape">Снять выбор · Esc</button>
+        <button id="clear" class="clear">Очистить поле</button></div>
+        <button id="keyboardHelp" class="manual-keys" type="button"></button>
+      </div>
+      <div class="finish-controls">
+        <label id="materialControl" hidden><span id="materialLabel">Материал</span><select id="material"></select></label>
+        <label id="finishControl" hidden><span id="finishLabel">Оформление</span><select id="finish"></select></label>
+        <label><span id="frameColorLabel">Цвет рамки</span><button id="frameColor" type="button" class="color-choice" aria-haspopup="dialog" aria-labelledby="frameColorLabel frameColorName"><span id="frameSwatch" class="color-swatch" aria-hidden="true"></span><span id="frameColorName"></span></button></label>
+        <label><span id="pieceColorLabel">Цвет деталей</span><button id="pieceColor" type="button" class="color-choice" aria-haspopup="dialog" aria-labelledby="pieceColorLabel pieceColorName"><span id="pieceSwatch" class="color-swatch" aria-hidden="true"></span><span id="pieceColorName"></span></button></label>
+      </div>
+    </aside>
+    <section class="about" data-panel="about" aria-labelledby="aboutTitle">
+      <div class="about-copy">
+      <h2 id="aboutTitle">О головоломке Calendarium</h2>
+      <p id="author"></p>
+      <p id="goal"></p>
+      <ul>
+        <li id="easyRule"></li>
+        <li id="hardRule"></li>
+      </ul>
+      <p><span id="videos"></span> <a id="channel" href="https://www.youtube.com/plutonspuzzles"></a>.</p>
+      </div>
+      <section class="info-block" aria-labelledby="buyTitle">
+        <h2 id="buyTitle"></h2>
+        <p id="buyDescription"></p>
+        <div class="store-links">
+          <a href="https://puzzleguy.store/products/calendar-puzzle-each-day-a-new-challenge" target="_blank" rel="noopener">Puzzle Guy Store</a>
+          <a href="https://cccstore.ru/product/pluton-s-calendarium-puzzle/" target="_blank" rel="noopener">CCCStore</a>
+        </div>
+      </section>
+    </section>
+  </main>
+  <dialog id="colorDialog" aria-labelledby="colorDialogTitle">
+    <h2 id="colorDialogTitle"></h2>
+    <div id="colorPalette" class="color-palette"></div>
+    <form method="dialog"><button class="close-dialog"></button></form>
+  </dialog>
+  <dialog id="flipConfirm" aria-labelledby="flipQuestion">
+    <form method="dialog">
+      <p id="flipQuestion">Вы действительно хотите перейти на простой режим решения головоломки?</p>
+      <div class="row"><button value="cancel" autofocus>Нет</button><button value="confirm" class="primary">Да</button></div>
+    </form>
+  </dialog>
+  <dialog id="dateDialog" aria-labelledby="calendarTitle">
+    <form id="calendarForm">
+      <h2 id="calendarTitle"></h2>
+      <input id="calendarDate" type="date" min="0001-01-01" max="9999-12-31" required aria-labelledby="calendarTitle">
+      <div class="row"><button id="closeDate" class="close-dialog" type="button"></button><button id="applyDate" class="primary" type="submit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="keyboardDialog" aria-labelledby="keyboardTitle">
+    <h2 id="keyboardTitle"></h2>
+    <p id="moveKeys"></p>
+    <p id="turnKeys"></p>
+    <p id="pointerHelp"></p>
+    <form method="dialog"><button class="close-dialog"></button></form>
+  </dialog>
+</body>
+</html>
