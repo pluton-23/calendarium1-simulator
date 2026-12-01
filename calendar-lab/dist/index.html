@@ -13,19 +13,23 @@
   <main class="dashboard">
     <section class="board-panel" data-panel="board" data-active aria-label="Игровое поле">
       <h1 id="dateTitle"></h1>
-      <div class="model-view" id="modelView">
-        <div class="model" id="model">
-          <div id="board" class="board"></div>
-          <div id="solidPieces" class="solid-pieces" aria-hidden="true"></div>
+      <div class="board-space">
+        <div class="model-view" id="modelView">
+          <div class="model" id="model">
+            <div id="board" class="board"></div>
+            <div id="solidPieces" class="solid-pieces" aria-hidden="true"></div>
+          </div>
         </div>
       </div>
       <p class="legend"><span></span><span class="legend-text">Эти три клетки должны остаться открытыми</span></p>
       <p id="status" role="status"></p>
-      <div class="row compact-play">
-        <button id="boardRotateLeft" type="button"></button>
-        <button id="boardRotate" type="button"></button>
-        <button id="boardFlip" type="button"></button>
-        <button id="boardCancel" type="button"></button>
+      <div class="manual">
+        <h2 id="manualHeading">Ручная укладка</h2>
+        <div id="pieces" class="pieces"></div>
+        <div class="row"><button id="rotateLeft" aria-keyshortcuts="Q">Повернуть влево · Q</button><button id="rotate" aria-keyshortcuts="R">Повернуть вправо · R</button><button id="flip" aria-keyshortcuts="F">Перевернуть · F</button></div>
+        <div class="row"><button id="cancelSelection" class="clear" aria-keyshortcuts="Escape">Снять выбор · Esc</button>
+        <button id="clear" class="clear">Очистить поле</button></div>
+        <button id="keyboardHelp" class="manual-keys" type="button"></button>
       </div>
     </section>
     <aside data-panel="controls">
@@ -52,41 +56,33 @@
         <p id="count" aria-live="polite"></p>
         <div class="row"><button id="previous">Предыдущее</button><button id="next">Следующее</button></div>
       </div>
-      <div class="manual">
-        <h2 id="manualHeading">Ручная укладка</h2>
-        <div id="pieces" class="pieces"></div>
-        <div class="row"><button id="rotateLeft" aria-keyshortcuts="Q">Повернуть влево · Q</button><button id="rotate" aria-keyshortcuts="R">Повернуть вправо · R</button><button id="flip" aria-keyshortcuts="F">Перевернуть · F</button></div>
-        <div class="row"><button id="cancelSelection" class="clear" aria-keyshortcuts="Escape">Снять выбор · Esc</button>
-        <button id="clear" class="clear">Очистить поле</button></div>
-        <button id="keyboardHelp" class="manual-keys" type="button"></button>
-      </div>
       <div class="finish-controls">
         <label id="materialControl" hidden><span id="materialLabel">Материал</span><select id="material"></select></label>
         <label id="finishControl" hidden><span id="finishLabel">Оформление</span><select id="finish"></select></label>
         <label><span id="frameColorLabel">Цвет рамки</span><button id="frameColor" type="button" class="color-choice" aria-haspopup="dialog" aria-labelledby="frameColorLabel frameColorName"><span id="frameSwatch" class="color-swatch" aria-hidden="true"></span><span id="frameColorName"></span></button></label>
         <label><span id="pieceColorLabel">Цвет деталей</span><button id="pieceColor" type="button" class="color-choice" aria-haspopup="dialog" aria-labelledby="pieceColorLabel pieceColorName"><span id="pieceSwatch" class="color-swatch" aria-hidden="true"></span><span id="pieceColorName"></span></button></label>
       </div>
-    </aside>
-    <section class="about" data-panel="about" aria-labelledby="aboutTitle">
-      <div class="about-copy">
-      <h2 id="aboutTitle">О головоломке Calendarium</h2>
-      <p id="author"></p>
-      <p id="goal"></p>
-      <ul>
-        <li id="easyRule"></li>
-        <li id="hardRule"></li>
-      </ul>
-      <p><span id="videos"></span> <a id="channel" href="https://www.youtube.com/plutonspuzzles"></a>.</p>
-      </div>
-      <section class="info-block" aria-labelledby="buyTitle">
-        <h2 id="buyTitle"></h2>
-        <p id="buyDescription"></p>
-        <div class="store-links">
-          <a href="https://puzzleguy.store/products/calendar-puzzle-each-day-a-new-challenge" target="_blank" rel="noopener">Puzzle Guy Store</a>
-          <a href="https://cccstore.ru/product/pluton-s-calendarium-puzzle/" target="_blank" rel="noopener">CCCStore</a>
+      <div class="about">
+        <div class="about-copy">
+          <h2 id="aboutTitle">О головоломке Calendarium</h2>
+          <p id="author"></p>
+          <p id="goal"></p>
+          <ul>
+            <li id="easyRule"></li>
+            <li id="hardRule"></li>
+        </ul>
+          <p><span id="videos"></span> <a id="channel" href="https://www.youtube.com/plutonspuzzles"></a>.</p>
         </div>
-      </section>
-    </section>
+        <section class="info-block" aria-labelledby="buyTitle">
+            <h2 id="buyTitle"></h2>
+            <p id="buyDescription"></p>
+            <div class="store-links">
+              <a href="https://puzzleguy.store/products/calendar-puzzle-each-day-a-new-challenge" target="_blank" rel="noopener">Puzzle Guy Store</a>
+              <a href="https://cccstore.ru/product/pluton-s-calendarium-puzzle/" target="_blank" rel="noopener">CCCStore</a>
+            </div>
+        </section>
+      </div>
+    </aside>
   </main>
   <dialog id="colorDialog" aria-labelledby="colorDialogTitle">
     <h2 id="colorDialogTitle"></h2>

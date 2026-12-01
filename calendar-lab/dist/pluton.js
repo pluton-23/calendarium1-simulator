@@ -60,6 +60,7 @@ try{
     &&(item.year===undefined||(Number.isInteger(item.year)&&item.year>=1&&item.year<=9999)));
 }catch{}
 let placed=[], selected=null, shape=[], preview=null, worker=null;
+let drag=null, ignoreDragClick=false, hoveredCell=null;
 let grain={angle:0,mirrored:false};
 let simple=false;
 let solutions=[], shown=0, phase='', message='';
@@ -246,7 +247,7 @@ for(let y=0;y<puzzle.height;y++)for(let x=0;x<puzzle.width;x++){
       if(action==='flip'&&!piece(id).flip)requestEasyMode(move);
       else move();
     });
-    cell.addEventListener('pointerenter',()=>{preview=[x,y];drawModel();});
+    cell.addEventListener('pointerenter',()=>{hoveredCell=[x,y];if(!drag?.active){preview=[x,y];drawModel();}});
     cell.addEventListener('focus',()=>{
       boardButtons.get(key(...cursor)).tabIndex=-1;
       cursor=[x,y];preview=cursor;cell.tabIndex=0;
@@ -256,6 +257,8 @@ for(let y=0;y<puzzle.height;y++)for(let x=0;x<puzzle.width;x++){
   $('board').append(cell);
 }
 $('board').addEventListener('pointerleave',()=>{
+  hoveredCell=null;
+  if(drag?.active)return;
   preview=$('board').contains(document.activeElement)?cursor:null;
   drawModel();
 });
@@ -283,6 +286,12 @@ function drawPieces(){
     const fill=panel.dataset.finish==='custom'?pieceColor:material.value==='plastic'
       ? finishes.plastic.choices.find(([id])=>id===finish.value)[3]??p.color
       : `url(#mini-${p.id})`;
+    const color=(fill.startsWith('#')?fill:p.color).slice(1);
+    const [red,green,blue]=(color.length===3?[...color].map(c=>c+c):color.match(/../g)).map(c=>{
+      const channel=parseInt(c,16)/255;
+      return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;
+    });
+    button.dataset.lightPiece=String(.2126*red+.7152*green+.0722*blue>=.18);
     const back=selected===p.id&&showsRecess(p,grain)
       ?`<path class="back-recess" style="--piece-color:${p.color}" d="${pieceOutline(cells,.20)}"/>`:'';
     mini.innerHTML=`<svg width="50" height="50" viewBox="${(width-5)/2} ${(height-5)/2} 5 5"><path d="${pieceOutline(cells)}" fill="${fill}"/>${back}</svg>`;
@@ -290,7 +299,7 @@ function drawPieces(){
     button.onclick=event=>{
       const action=pointerAction(event);
       if(!action||selected!==p.id){
-        selected=p.id;shape=normalize(p.cells);grain={angle:0,mirrored:false};message='';
+        selectTrayPiece(p.id);
       }
       if($('panelPicker').getClientRects().length)selectPanel(document.querySelector('.board-panel'));
       render();
@@ -300,6 +309,9 @@ function drawPieces(){
     return button;
   }));
   if(focused)$('pieces').querySelector(`[data-piece-id="${focused}"]:enabled`)?.focus({preventScroll:true});
+}
+function selectTrayPiece(id){
+  selected=id;shape=normalize(piece(id).cells);grain={angle:0,mirrored:false};message='';
 }
 function drawModel(){
   const cells=selected&&preview?candidate(...preview):null;
@@ -348,7 +360,6 @@ function render(){
   $('rotate').disabled=!selected;
   $('rotateLeft').disabled=!selected;
   $('cancelSelection').disabled=!selected;
-  for(const id of ['boardRotateLeft','boardRotate','boardFlip','boardCancel'])$(id).disabled=!selected;
   $('flip').disabled=!selected;
   $('hardMode').setAttribute('aria-pressed',String(!simple));
   $('easyMode').setAttribute('aria-pressed',String(simple));
@@ -472,6 +483,12 @@ function transform(action){
     requestEasyMode(()=>transform('flip'));
     return;
   }
+  if(drag?.active){
+    const [x,y]=drag.grab;
+    const maxX=Math.max(...shape.map(cell=>cell[0])), maxY=Math.max(...shape.map(cell=>cell[1]));
+    drag.grab=action==='flip'?[maxX-x,y]:action==='left'?[y,maxX-x]:[maxY-y,x];
+    preview=dragPreview(drag);
+  }
   shape=action==='flip'?flip(shape):action==='left'?turn(turn(turn(shape))):turn(shape);
   grain=action==='flip'
     ?{angle:(360-grain.angle)%360,mirrored:!grain.mirrored}
@@ -482,11 +499,99 @@ $('rotate').onclick=()=>transform('turn');
 $('rotateLeft').onclick=()=>transform('left');
 $('flip').onclick=()=>transform('flip');
 $('cancelSelection').onclick=cancelSelection;
-$('boardRotateLeft').onclick=()=>transform('left');
-$('boardRotate').onclick=()=>transform('turn');
-$('boardFlip').onclick=()=>transform('flip');
-$('boardCancel').onclick=cancelSelection;
 function cancelSelection(){selected=null;preview=null;message='';render();}
+function pointerCell(x,y){
+  const first=boardButtons.get('0,0').getBoundingClientRect();
+  return [Math.floor((x-first.left)/first.width),Math.floor((y-first.top)/first.height)];
+}
+function dragPreview({x,y,grab}){
+  return pointerCell(x,y).map((coordinate,axis)=>coordinate-grab[axis]);
+}
+panel.addEventListener('pointerdown',event=>{
+  ignoreDragClick=false;
+  if(event.button!==0||event.shiftKey||event.ctrlKey||drag)return;
+  const tile=event.target.closest('.piece:enabled');
+  const cell=event.target.closest('[data-cell]');
+  const id=cell&&occupied().get(cell.dataset.cell);
+  const original=id&&placed.find(entry=>entry.id===id);
+  if(!tile&&!original)return;
+  const start=[event.clientX,event.clientY];
+  const cells=tile?(selected===tile.dataset.pieceId?shape:piece(tile.dataset.pieceId).cells):normalize(original.cells);
+  let grab;
+  if(tile){
+    const svg=tile.querySelector('svg');
+    const point=new DOMPoint(...start).matrixTransform(svg.getScreenCTM().inverse());
+    const distance=([x,y])=>Math.hypot(x+.5-point.x,y+.5-point.y);
+    grab=cells.reduce((best,c)=>distance(c)<distance(best)?c:best,cells[0]);
+  }else{
+    grab=cell.dataset.cell.split(',').map((value,axis)=>Number(value)-Math.min(...original.cells.map(c=>c[axis])));
+  }
+  drag={pointer:event.pointerId,start,grab,original,id:tile?.dataset.pieceId??id};
+});
+window.addEventListener('pointermove',event=>{
+  if(!drag||drag.pointer!==event.pointerId)return;
+  const x=event.clientX,y=event.clientY;
+  if(!drag.active){
+    if(Math.hypot(x-drag.start[0],y-drag.start[1])<5)return;
+    drag.active=true;
+    panel.setPointerCapture(event.pointerId);
+    if(drag.original)liftAt(...drag.original.cells[0]);
+    else{
+      clearSearch();
+      if(selected!==drag.id)selectTrayPiece(drag.id);
+    }
+  }
+  Object.assign(drag,{x,y});
+  preview=dragPreview(drag);
+  drawModel();
+  if(!drag.rendered){drag.rendered=true;render();}
+});
+function endDrag(event){
+  if(!drag||drag.pointer!==event.pointerId)return;
+  const current=drag;
+  drag=null;
+  if(!current.active)return;
+  ignoreDragClick=true;
+  const target=event.type==='pointerup'?document.elementFromPoint(event.clientX,event.clientY):null;
+  const onBoard=target?.closest('#board');
+  const inTray=target?.closest('.manual');
+  const position=onBoard&&dragPreview({...current,x:event.clientX,y:event.clientY});
+  if(position&&fits(candidate(...position))){placeAt(...position);return;}
+  if(current.original&&!inTray)placed.push(current.original);
+  selected=null;preview=null;
+  message=onBoard?'conflict':'';
+  render();
+}
+window.addEventListener('pointerup',endDrag);
+window.addEventListener('pointercancel',endDrag);
+panel.addEventListener('lostpointercapture',endDrag);
+panel.addEventListener('click',event=>{
+  if(!ignoreDragClick||event.detail===0)return;
+  ignoreDragClick=false;
+  event.stopImmediatePropagation();
+},true);
+function pointerTransform(event,action){
+  const tile=event.target.closest('.piece:enabled');
+  const cell=event.target.closest('[data-cell]');
+  const point=cell?.dataset.cell.split(',').map(Number);
+  const id=cell&&occupied().get(cell.dataset.cell);
+  if(!drag?.active&&!tile&&!id&&!(point&&selected))return;
+  event.preventDefault();
+  const apply=()=>{
+    if(!drag?.active){
+      if(tile&&selected!==tile.dataset.pieceId)selectTrayPiece(tile.dataset.pieceId);
+      if(id&&!selected)liftAt(...point);
+      else if(point)preview=point;
+    }
+    transform(action);
+  };
+  if(action==='flip'&&id&&!selected&&!piece(id).flip)requestEasyMode(apply);
+  else apply();
+}
+panel.addEventListener('wheel',event=>{
+  if(event.deltaY&&!event.ctrlKey)pointerTransform(event,event.deltaY>0?'turn':'left');
+},{passive:false});
+panel.addEventListener('mousedown',event=>{if(event.button===1)pointerTransform(event,'flip');});
 $('hardMode').onclick=()=>{if(simple)setDifficulty(false);};
 $('easyMode').onclick=()=>{if(!simple)setDifficulty(true);};
 $('flipConfirm').onclose=()=>{
@@ -505,9 +610,17 @@ document.addEventListener('keydown',event=>{
     const [dx,dy]=directions[event.key];
     if(!onBoard){focusCell(...(preview&&boardButtons.has(key(...preview))?preview:cursor));return;}
     focusCell(cursor[0]+dx,cursor[1]+dy);
-  }else if(event.key==='Delete'&&onBoard){
+  }else if(event.key==='Delete'&&event.shiftKey&&!drag?.active){
     event.preventDefault();
-    if(!selected)liftAt(...cursor);
+    $('clear').click();
+  }else if(event.key==='Delete'&&!drag?.active&&(hoveredCell||onBoard)){
+    event.preventDefault();
+    const id=occupied().get(key(...(hoveredCell??cursor)));
+    if(id){
+      clearSearch();
+      placed=placed.filter(entry=>entry.id!==id);
+      render();
+    }
   }else if(selected&&['q','r','f'].includes(shortcut)){
     event.preventDefault();
     transform({q:'left',r:'turn',f:'flip'}[shortcut]);
@@ -642,6 +755,15 @@ function translateDashboard(){
     es:'Ctrl + clic izquierdo gira la pieza a la derecha. Mayús + clic izquierdo la voltea.',
     it:'Ctrl + clic sinistro ruota il pezzo a destra. Maiusc + clic sinistro lo capovolge.'
   }[language];
+  $('pointerHelp').textContent+=' '+{
+    ru:'Перетаскивайте детали между набором и полем. Колесо поворачивает деталь влево или вправо, нажатие колеса переворачивает. Delete возвращает деталь под указателем или в фокусе в набор, Shift + Delete очищает поле.',
+    en:'Drag pieces between the tray and the board. Scroll to rotate, middle-click to flip. Delete returns the hovered or focused piece to the tray. Shift + Delete clears the board.',
+    cs:'Přetahujte dílky mezi zásobníkem a polem. Kolečkem otáčíte, stiskem kolečka dílek převrátíte. Delete vrátí dílek do zásobníku, Shift + Delete vyprázdní pole.',
+    de:'Ziehe Teile zwischen Ablage und Spielfeld. Das Mausrad dreht, der Mittelklick wendet. Entf legt das Teil zurück, Umschalt + Entf leert das Spielfeld.',
+    fr:'Faites glisser les pièces entre la réserve et le plateau. Tournez la molette pour pivoter et cliquez dessus pour retourner. Suppr remet la pièce en réserve, Maj + Suppr vide le plateau.',
+    es:'Arrastra las piezas entre la bandeja y el tablero. Gira la rueda para rotar y púlsala para voltear. Supr devuelve la pieza a la bandeja y Mayús + Supr vacía el tablero.',
+    it:'Trascina i pezzi tra il vassoio e il tabellone. Gira la rotella per ruotare e premila per capovolgere. Canc rimette il pezzo nel vassoio, Maiusc + Canc svuota il tabellone.'
+  }[language];
   const difficultyLabels={
     ru:['Выберите уровень сложности','Сложный','Простой'],
     en:['Choose difficulty','Hard','Easy'],
@@ -655,11 +777,11 @@ function translateDashboard(){
   $('difficultyHeading').textContent=heading;
   $('hardMode').textContent=hard;
   $('easyMode').textContent=easy;
-  const [nav,board,controls,about,buy,close]=dashboardWords[language];
+  const [nav,board,controls,,buy,close]=dashboardWords[language];
   $('panelPicker').setAttribute('aria-label',nav);
   for(const button of $('panelPicker').children){
     const panel=panels.find(p=>p.dataset.panel===button.dataset.target);
-    button.textContent=({board,controls,about})[button.dataset.target]??panel.querySelector('h2')?.textContent??button.dataset.target;
+    button.textContent=({board,controls})[button.dataset.target]??panel.querySelector('h2')?.textContent??button.dataset.target;
   }
   $('buyTitle').textContent=buy;
   $('buyDescription').textContent=purchaseCopy[language];
@@ -669,7 +791,6 @@ function translateDashboard(){
   $('calendarTitle').textContent=calendar;
   $('applyDate').textContent=apply;
   for(const button of document.querySelectorAll('.close-dialog'))button.textContent=close;
-  for(const [id,key] of Object.entries({boardRotateLeft:'left',boardRotate:'right',boardFlip:'flip',boardCancel:'cancel'}))$(id).textContent=t(key);
 }
 $('keyboardHelp').onclick=()=>$('keyboardDialog').showModal();
 const calendarWords={
